@@ -4,7 +4,8 @@
 param(
     [string]$RepoOwner = "vgsampathkumar",
     [string]$RepoName = "myrealestateagent",
-    [string]$ProjectNames = "Project Roadmap,Product Roadmap"
+    [string]$ProjectNames = "Project Roadmap,Product Roadmap",
+    [string]$GhOwner = "vgsampathkumar"
 )
 
 function ExitWith($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -57,7 +58,7 @@ else {
 }
 if (-not $resp) {
     Write-Host "Could not query repository projects via GraphQL. Attempting fallback via 'gh project list'..." -ForegroundColor Yellow
-    $out2 = & gh project list --repo "$RepoOwner/$RepoName" --json id, title 2>&1
+    $out2 = & gh project list --owner $GhOwner --repo "$RepoOwner/$RepoName" --format json 2>&1
     if ($LASTEXITCODE -ne 0) { Write-Host ("'gh project list' failed: {0}" -f $out2) -ForegroundColor Yellow; $nodes = @() }
     else {
         try { $plist = $out2 | ConvertFrom-Json; $nodes = $plist } catch { Write-Host ("Failed parsing 'gh project list' output: {0}" -f $out2) -ForegroundColor Yellow; $nodes = @() }
@@ -74,7 +75,7 @@ foreach ($n in $nodes) {
 
 if (-not $projectId) {
     Write-Host "Project not found. Creating 'Project Roadmap' in the repository..." -ForegroundColor Yellow
-    $createOut = & gh project create --repo "$RepoOwner/$RepoName" --name "Project Roadmap" --body "Product roadmap for $RepoName" --template table --json id, title 2>&1
+    $createOut = & gh project create --owner $GhOwner --repo "$RepoOwner/$RepoName" --name "Project Roadmap" --body "Product roadmap for $RepoName" --template table --format json 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host ("Failed to create project: {0}" -f $createOut) -ForegroundColor Red
         Write-Host "Script will stop before making project-field changes." -ForegroundColor Yellow
